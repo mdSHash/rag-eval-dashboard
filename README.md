@@ -1,240 +1,254 @@
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-1.28-FF4B4B.svg?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![Last Commit](https://img.shields.io/github/last-commit/mdSHash/rag-eval-dashboard)](https://github.com/mdSHash/rag-eval-dashboard)
+
 # RAG Evaluation Dashboard
 
-**Stop guessing if your RAG pipeline works. Start measuring it.**
+**Measure, compare, and optimize Retrieval-Augmented Generation pipelines through an interactive Streamlit interface powered by Google Gemini.**
 
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
-[![Streamlit](https://img.shields.io/badge/streamlit-1.28.1-FF4B4B.svg)](https://streamlit.io)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-
-A comprehensive evaluation dashboard for Retrieval-Augmented Generation (RAG) pipelines powered by Google Gemini that measures what matters: faithfulness, relevancy, precision, and speed.
+![Demo](./assets/demo.png)
+<!-- TODO: Add screenshot -->
 
 ---
 
-## 📸 Screenshot
+## Table of Contents
 
-![Dashboard Screenshot](screenshot.png)
-
-> **Note:** Screenshot coming soon - run the app to see it in action!
-
----
-
-## 🎓 What is RAG Evaluation?
-
-**Retrieval-Augmented Generation (RAG)** has become the go-to architecture for building LLM applications that need to answer questions about specific documents or knowledge bases. By combining semantic search with large language models, RAG systems can provide accurate, contextual answers grounded in your data. From customer support chatbots to internal knowledge assistants, RAG powers the next generation of AI applications.
-
-**But here's the challenge:** How do you know if your RAG pipeline is actually working well? Traditional metrics like BLEU or ROUGE don't capture the nuances of RAG quality. Is your retrieval finding the right context? Is the generated answer faithful to that context? Is it actually answering the question? And is it fast enough for production use? Without proper evaluation, you're flying blind.
-
-**The solution is comprehensive, multi-dimensional evaluation.** This dashboard implements four critical metrics that measure different aspects of RAG quality. By evaluating faithfulness, answer relevancy, context precision, and latency together, you get a complete picture of your pipeline's performance. This enables data-driven optimization: test different chunking strategies, compare embedding models, tune retrieval parameters, and measure the impact on real quality metrics.
-
----
-
-## 📊 The 4 Evaluation Metrics
-
-### 🎯 Faithfulness (0-100)
-**What it measures:** Is the generated answer grounded in the retrieved context?
-
-**Why it matters:** Prevents hallucinations and ensures factual accuracy. A high faithfulness score means your LLM is staying true to the source material rather than making things up.
-
-**How it works:** Uses an LLM-as-judge approach where Gemini 2.0 Flash evaluates whether each statement in the answer is supported by the provided context chunks.
+- [Overview](#overview)
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Getting Started](#getting-started)
+  - [Prerequisites](#prerequisites)
+  - [Installation](#installation)
+  - [Environment Variables](#environment-variables)
+  - [Running Locally](#running-locally)
+- [Usage](#usage)
+- [Project Structure](#project-structure)
+- [Configuration](#configuration)
+- [Deployment](#deployment)
+- [Contributing](#contributing)
+- [License](#license)
+- [Author / Contact](#author--contact)
 
 ---
 
-### 🎪 Answer Relevancy (0-100)
-**What it measures:** Does the answer actually address the question?
+## Overview
 
-**Why it matters:** Ensures the response is on-topic and useful to the user. Even a factually correct answer is useless if it doesn't answer what was asked.
+RAG Evaluation Dashboard (RED) is a self-contained tool for evaluating the quality of RAG pipelines end-to-end. It lets you upload documents, chunk them with different strategies, embed them via Google Gemini, retrieve relevant context, generate answers, and score the results across multiple metrics — all from a single browser tab.
 
-**How it works:** Calculates cosine similarity between the question and answer embeddings. Higher similarity means the answer is semantically aligned with the question.
-
----
-
-### 📍 Context Precision (0-100)
-**What it measures:** Are the retrieved chunks actually relevant to the question?
-
-**Why it matters:** Better retrieval leads to better answers. If your vector search is pulling irrelevant chunks, even the best LLM can't generate a good response.
-
-**How it works:** LLM-as-judge evaluates each retrieved chunk's relevance to the question, then averages the scores. This tells you how well your retrieval system is performing.
+The target audience is ML engineers and applied researchers who need fast, repeatable feedback loops while tuning chunking parameters, embedding models, or retrieval depth. Instead of writing one-off scripts, RED provides a visual workflow with exportable history.
 
 ---
 
-### ⚡ Latency (0-100)
-**What it measures:** How fast is the end-to-end response?
+## Features
 
-**Why it matters:** User experience depends on speed. A system that takes 10 seconds to respond won't work in production, no matter how accurate it is.
-
-**How it works:** Measures the actual generation time in milliseconds and scales it to a 0-100 score (lower latency = higher score). Helps you optimize for real-world performance.
-
----
-
-## ✨ Features
-
-- 📄 **Multi-document upload** - Process multiple PDFs and text files simultaneously
-- ✂️ **4 chunking strategies** - Fixed-size, Sentence-based, Recursive, and Semantic chunking
-- 🔢 **2 embedding models** - Compare Google Gemini's text-embedding-004 and embedding-001
-- 📊 **Real-time evaluation** - Beautiful gauge visualizations for all metrics
-- ⚖️ **Side-by-side comparison** - Test different configurations and compare results
-- 📈 **Results history** - Track all evaluations with CSV export capability
-- 🎨 **Beautiful dark theme** - Professional UI with custom styling
-- 🚀 **Production-ready code** - Type hints, error handling, and clean architecture
+- **Multiple chunking strategies** — fixed-size, sentence-based, recursive character, and semantic splitting with configurable size and overlap
+- **Google Gemini integration** — embeddings via `gemini-embedding-001` and generation via `gemini-2.0-flash-exp` in a single API key
+- **In-memory vector store** — ChromaDB ephemeral instance with cosine similarity for zero-config retrieval
+- **Four evaluation metrics** — faithfulness (LLM-as-judge), answer relevancy (embedding cosine similarity), context precision, and latency
+- **Side-by-side comparison** — run the same question against two Top-K configurations and see which wins
+- **Evaluation history** — timestamped results table with CSV export
+- **Dark-themed UI** — premium glass-morphism design with Plotly gauge charts and responsive layout
+- **PDF and TXT support** — upload and process multi-page PDFs or plain text files
+- **Rate-limit resilience** — exponential backoff retry logic on all Gemini API calls
+- **Configurable retrieval depth** — Top-K slider (3, 5, or 10 chunks) to balance precision and recall
 
 ---
 
-## 🚀 Setup Instructions
+## Tech Stack
+
+| Layer            | Technology                        | Purpose                                  |
+| ---------------- | --------------------------------- | ---------------------------------------- |
+| Language         | Python 3.9+                       | Runtime                                  |
+| Framework        | Streamlit 1.28                    | Web UI and application server            |
+| LLM / Embeddings | Google Generative AI (Gemini)    | Answer generation and vector embeddings  |
+| Vector Database  | ChromaDB 0.4                      | In-memory document storage and retrieval |
+| Tokenization     | tiktoken                          | Token counting (cl100k_base encoding)    |
+| Visualization    | Plotly 5.18                       | Gauge charts and metric displays         |
+| Data Processing  | pandas, NumPy                     | Tabular data and numerical operations    |
+| ML Utilities     | scikit-learn                      | Cosine similarity for evaluation         |
+| PDF Parsing      | PyPDF2                            | Text extraction from PDF documents       |
+| Config           | python-dotenv                     | Environment variable management          |
+
+---
+
+## Getting Started
 
 ### Prerequisites
 
-- Python 3.8 or higher
-- Google Gemini API key ([Get one here](https://makersuite.google.com/app/apikey))
+- Python 3.9 or higher
+- A Google Gemini API key ([get one here](https://aistudio.google.com/app/apikey))
+- pip (or any Python package manager)
 
 ### Installation
 
+1. Clone the repository:
+
 ```bash
-# Clone the repository
-git clone https://github.com/yourusername/rag-eval-dashboard.git
+git clone https://github.com/mdSHash/rag-eval-dashboard.git
 cd rag-eval-dashboard
-
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Set up environment variables
-cp .env.example .env
-# Edit .env and add your GEMINI_API_KEY
 ```
 
-**Getting a Gemini API Key:**
-1. Visit [Google AI Studio](https://makersuite.google.com/app/apikey)
-2. Sign in with your Google account
-3. Click "Create API Key"
-4. Copy the key and add it to your `.env` file
+2. Create and activate a virtual environment:
 
-### Running the App
+```bash
+python -m venv .venv
+# Windows
+.venv\Scripts\activate
+# macOS / Linux
+source .venv/bin/activate
+```
+
+3. Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+4. Create your environment file:
+
+```bash
+cp .env.example .env
+```
+
+5. Open `.env` and add your Gemini API key.
+
+### Environment Variables
+
+| Variable         | Description                                      | Required | Example                        |
+| ---------------- | ------------------------------------------------ | -------- | ------------------------------ |
+| `GEMINI_API_KEY` | Google Gemini API key for embeddings and generation | Yes      | `AIzaSy...your-key-here`       |
+
+### Running Locally
 
 ```bash
 streamlit run app.py
 ```
 
-The app will open in your browser at `http://localhost:8501`
+The dashboard opens at `http://localhost:8501` by default.
 
 ---
 
-## 📖 Quick Start Guide
+## Usage
 
-1. **Upload documents** - Use the sidebar to upload PDFs or text files (or try the samples in `sample_docs/`)
-2. **Configure chunking** - Select your chunking strategy (Fixed-size, Sentence-based, Recursive, or Semantic)
-3. **Set parameters** - Choose chunk size (256/512/1024 tokens) and overlap amount
-4. **Select embedding model** - Pick from Google Gemini's two embedding models
-5. **Process documents** - Click "Process Documents" to chunk and embed your files
-6. **Enter a question** - Go to the Evaluation tab and ask a question about your documents
-7. **View results** - See all four metrics with visual gauges and detailed breakdowns
-8. **Compare configurations** - Use Comparison Mode to test different settings side-by-side
-9. **Export results** - Download your evaluation history as CSV for further analysis
+**Basic evaluation workflow:**
+
+1. Upload one or more PDF/TXT files via the sidebar.
+2. Select a chunking strategy (e.g., Recursive character, 512 tokens, 50 overlap).
+3. Click **Process Documents** — the app chunks, embeds, and indexes your files.
+4. Switch to the **Evaluate** tab, type a question, and click **Evaluate**.
+5. Review faithfulness, answer relevancy, context precision, and latency scores.
+
+**Comparing configurations:**
+
+1. Process your documents with the desired chunking settings.
+2. Open the **Compare** tab and enter a question.
+3. Set different Top-K values for Configuration A and B.
+4. Run both and inspect the side-by-side winner table.
+
+**Exporting results:**
+
+1. Run several evaluations across different questions.
+2. Open the **History** tab to see all timestamped results.
+3. Click **Export CSV** to download the full evaluation log.
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
-```
+```text
 rag-eval-dashboard/
-├── app.py                 # Main Streamlit application
-├── core/                  # Core RAG functionality
-│   ├── chunker.py        # Document chunking strategies
-│   ├── embedder.py       # Embedding model wrappers
-│   ├── retriever.py      # Vector store and retrieval
-│   ├── generator.py      # Answer generation
-│   └── evaluator.py      # Evaluation metrics
-├── ui/                    # UI components
-│   ├── components.py     # Reusable UI elements
-│   └── styles.py         # Custom CSS styling
-├── sample_docs/          # Sample documents for testing
-├── requirements.txt      # Python dependencies
-├── .env.example         # Environment variables template
-├── LICENSE              # MIT License
-└── README.md            # This file
+├── app.py                  # Streamlit entry point — page config, sidebar, tabs
+├── requirements.txt        # Pinned Python dependencies
+├── .env.example            # Template for environment variables
+├── LICENSE                 # MIT license
+├── README.md               # This file
+├── core/
+│   ├── __init__.py         # Package metadata (version)
+│   ├── chunker.py          # Chunking strategies (Fixed, Sentence, Recursive, Semantic)
+│   ├── embedder.py         # Gemini embedding wrapper with retry logic
+│   ├── evaluator.py        # RAG evaluation metrics (faithfulness, relevancy, precision)
+│   ├── generator.py        # Gemini answer generation with latency tracking
+│   └── retriever.py        # ChromaDB vector store (add, retrieve, clear)
+├── ui/
+│   ├── __init__.py         # UI package
+│   ├── components.py       # Plotly gauges, chunk previews, comparison tables
+│   └── styles.py           # Custom CSS (dark theme, glass-morphism, design tokens)
+└── sample_docs/
+    ├── README.md           # Sample documents description
+    ├── sample1.txt         # Example document for testing
+    └── sample2.txt         # Example document for testing
 ```
 
 ---
 
-## 💭 Why I Built This
+## Configuration
 
-As I dove deeper into building RAG applications, I kept hitting the same wall: **I had no systematic way to know if my changes were actually improvements.** I'd tweak the chunk size, switch embedding models, or adjust retrieval parameters, but I was essentially guessing whether things got better or worse. The gap between building RAG systems and truly understanding their quality was frustrating.
+All runtime configuration is handled through the sidebar UI:
 
-This dashboard was born from that frustration. I wanted a tool that would let me measure what actually matters in a RAG pipeline - not just whether it returns an answer, but whether that answer is faithful, relevant, and fast. By implementing multiple evaluation metrics and making them visual and interactive, I could finally optimize my RAG systems with confidence. Building this taught me that good engineering isn't just about making things work; it's about making them measurably better.
+| Parameter         | Options                                              | Default |
+| ----------------- | ---------------------------------------------------- | ------- |
+| Chunking Strategy | Fixed-size, Sentence-based, Recursive character, Semantic | —       |
+| Chunk Size        | 256, 512, 1024 tokens                                | 512     |
+| Overlap           | 0–100 tokens (step 10)                               | 50      |
+| Embedding Model   | `models/gemini-embedding-001`                        | —       |
+| Top-K Results     | 3, 5, 10                                             | 5       |
+| Generation Model  | `gemini-2.0-flash-exp` (fixed)                       | —       |
 
----
-
-## 🛠️ Technologies Used
-
-- **Streamlit** - Interactive web application framework for rapid prototyping
-- **Google Gemini API** - Two embedding models (text-embedding-004, embedding-001) and Gemini 2.0 Flash for generation
-- **ChromaDB** - Fast in-memory vector database for semantic search
-- **Plotly** - Interactive gauge charts and visualizations
-- **Python 3.8+** - Core implementation with type hints and modern Python features
-- **scikit-learn** - Cosine similarity calculations for relevancy metrics
-- **tiktoken** - Accurate token counting for text processing
+Environment-level configuration lives in `.env`. No additional config files are required.
 
 ---
 
-## 🤖 Models Used
+## Deployment
 
-### Embedding Models
-- **Gemini Embedding 2** (`models/text-embedding-004`) - Latest, 768 dimensions
-- **Gemini Embedding 1** (`models/embedding-001`) - Original, 768 dimensions
+**Streamlit Community Cloud:**
 
-### Generation Model
-- **Gemini 2.0 Flash** (`gemini-2.0-flash-exp`) - Fast, efficient text generation
+1. Push the repo to GitHub.
+2. Connect the repo at [share.streamlit.io](https://share.streamlit.io).
+3. Add `GEMINI_API_KEY` in the app's Secrets settings.
+4. Deploy — Streamlit handles the rest.
 
-### Evaluation Model
-- **Gemini 2.0 Flash** (`gemini-2.0-flash-exp`) - Used for LLM-as-judge metrics
+**Docker:**
 
----
+```dockerfile
+FROM python:3.11-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+EXPOSE 8501
+CMD ["streamlit", "run", "app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+```
 
-## 🔮 Future Enhancements
+```bash
+docker build -t rag-eval-dashboard .
+docker run -p 8501:8501 --env-file .env rag-eval-dashboard
+```
 
-- **More embedding models** - Support for OpenAI, Cohere, HuggingFace, and local models
-- **Custom evaluation metrics** - Let users define their own evaluation criteria
-- **Batch evaluation mode** - Test multiple questions at once for comprehensive testing
-- **Detailed PDF reports** - Export professional evaluation reports with charts
-- **LangChain/LlamaIndex integration** - Work seamlessly with popular RAG frameworks
-- **A/B testing framework** - Statistical comparison of different configurations
-- **Cost tracking** - Monitor API costs across different configurations
+**Render / Railway:**
 
----
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Whether it's bug fixes, new features, or documentation improvements, feel free to:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-Please open an issue first to discuss major changes.
+Set the start command to `streamlit run app.py --server.port=$PORT --server.address=0.0.0.0` and add `GEMINI_API_KEY` as an environment variable in the platform dashboard.
 
 ---
 
-## 📬 Contact
+## Contributing
 
-- **GitHub:** [@yourusername](https://github.com/yourusername)
-- **LinkedIn:** [Your Name](https://linkedin.com/in/yourprofile)
+1. Fork the repository.
+2. Create a feature branch: `git checkout -b feat/your-feature`.
+3. Commit your changes with clear messages.
+4. Push to your fork and open a Pull Request against `main`.
+5. Ensure the app runs locally without errors before submitting.
+
+Bug reports and feature requests are welcome via GitHub Issues.
 
 ---
 
-<div align="center">
+## License
 
-**Built with ❤️ for the RAG community**
+This project is licensed under the MIT License. See the [LICENSE](./LICENSE) file for details.
 
-If you find this project helpful, please consider giving it a ⭐️ on GitHub!
+---
 
-</div>
+## Author / Contact
+
+Built and maintained by [mdSHash](https://github.com/mdSHash).
